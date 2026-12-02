@@ -1,0 +1,255 @@
+esphome:
+  name: red-speaker
+  friendly_name: "Red Speaker"
+  on_boot:
+    priority: -100
+    then:
+      - script.execute: update_led_state
+
+esp32:
+  board: esp32-s3-devkitc-1
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+    version: 5.5.4
+
+logger:
+
+api:
+  encryption:
+    key: !secret api_key
+ota:
+  - platform: esphome
+    password: "XXXXXX"
+
+wifi:
+  networks:
+    - ssid: !secret wifi_ssid
+      password: !secret wifi_password
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+sendspin:
+  task_stack_in_psram: true
+
+# LED state: always starts disabled after a reboot
+globals:
+  - id: led_enabled
+    type: bool
+    restore_value: no
+    initial_value: 'true'
+  - id: volume_feedback_active
+    type: bool
+    restore_value: no
+    initial_value: 'false'
+
+# Read the Music Assistant player's state from Home Assistant
+text_sensor:
+  - platform: homeassistant
+    id: music_assistant_state
+    entity_id: media_player.red_speaker
+    on_value:
+      then:
+        - script.execute: update_led_state
+
+i2s_audio:
+  - id: i2s_output
+    i2s_lrclk_pin: GPIO7
+    i2s_bclk_pin: GPIO6
+
+speaker:
+  - platform: i2s_audio
+    id: speaker_id
+    dac_type: external
+    i2s_dout_pin: GPIO5
+    sample_rate: 48000
+
+  - platform: mixer
+    id: mixer_speaker_id
+    output_speaker: speaker_id
+    source_speakers:
+    - id: announcement_spk_mixer_input
+    - id: media_spk_mixer_input
+
+  - platform: resampler
+    id: media_spk_resampling_input
+    output_speaker: media_spk_mixer_input
+
+  - platform: resampler
+    id: announcement_spk_resampling_input
+    output_speaker: announcement_spk_mixer_input
+
+media_source:
+  - platform: audio_http
+    id: http_source_media
+
+  - platform: audio_http
+    id: http_source_announcement
+
+  - platform: sendspin
+    id: sendspin_source
+
+media_player:
+  - platform: sendspin
+    id: sendspin_group_media_player
+
+  - platform: speaker_source
+    name: "Red Speaker"
+    id: speaker_media_player_id
+    media_pipeline:
+      speaker: media_spk_resampling_input
+      num_channels: 2
+      sources:
+        - sendspin_source
+        - http_source_media
+
+    announcement_pipeline:
+      speaker: announcement_spk_resampling_input
+      num_channels: 1
+      sources:
+        - http_source_announcement
+
+# Physical buttons
+binary_sensor:
+  - platform: gpio
+    name: "V Minus"
+    id: button_v_minus
+    pin:
+      number: GPIO42
+      mode: INPUT_PULLUP
+      inverted: true
+    filters:
+      - delayed_on: 20ms
+      - delayed_off: 20ms
+    on_press:
+      then:
+        - if:
+            condition:
+              lambda: return id(led_enabled);
+            then:
+              - script.execute: volume_down_flash
+
+  - platform: gpio
+    name: "Mode"
+    id: button_mode
+    pin:
+      number: GPIO41
+      mode: INPUT_PULLUP
+      inverted: true
+    filters:
+      - delayed_on: 20ms
+      - delayed_off: 20ms
+    on_press:
+      then:
+        - lambda: |-
+            id(led_enabled) = !id(led_enabled);
+        - script.execute: update_led_state
+
+  - platform: gpio
+    name: "V Plus"
+    id: button_v_plus
+    pin:
+      number: GPIO40
+      mode: INPUT_PULLUP
+      inverted: true
+    filters:
+      - delayed_on: 20ms
+      - delayed_off: 20ms
+    on_press:
+      then:
+        - if:
+            condition:
+              lambda: return id(led_enabled);
+            then:
+              - script.execute: volume_up_flash
+
+  - platform: gpio
+    name: "Power"
+    id: button_power
+    pin:
+      number: GPIO39
+      mode: INPUT_PULLUP
+      inverted: true
+    filters:
+      - delayed_on: 20ms
+      - delayed_off: 20ms
+
+script:
+  # Reapply the correct idle/playback state after a temporary volume flash.
+  - id: update_led_state
+    mode: restart
+    then:
+      - if:
+          condition:
+            lambda: return !id(led_enabled);
+          then:
+            - light.turn_off: led_ring
+          else:
+            - if:
+                condition:
+                  lambda: return id(volume_feedback_active);
+                then:
+                  - logger.log: "Volume LED feedback is active; keeping its colour"
+                else:
+                  - if:
+                      condition:
+                        lambda: return id(music_assistant_state).state == "playing";
+                      then:
+                        - light.turn_on:
+                            id: led_ring
+                            brightness: 100%
+                            effect: "Rainbow"
+                      else:
+                        - light.turn_on:
+                            id: led_ring
+                            brightness: 30%
+                            red: 100%
+                            green: 0%
+                            blue: 0%
+                            effect: "None"
+
+  - id: volume_up_flash
+    mode: restart
+    then:
+      - lambda: id(volume_feedback_active) = true;
+      - light.turn_on:
+          id: led_ring
+          brightness: 100%
+          red: 0%
+          green: 100%
+          blue: 0%
+          effect: "None"
+      - delay: 800ms
+      - lambda: id(volume_feedback_active) = false;
+      - script.execute: update_led_state
+
+  - id: volume_down_flash
+    mode: restart
+    then:
+      - lambda: id(volume_feedback_active) = true;
+      - light.turn_on:
+          id: led_ring
+          brightness: 100%
+          red: 0%
+          green: 0%
+          blue: 100%
+          effect: "None"
+      - delay: 800ms
+      - lambda: id(volume_feedback_active) = false;
+      - script.execute: update_led_state
+
+light:
+  - platform: esp32_rmt_led_strip
+    name: "LED Ring"
+    pin: GPIO9
+    num_leds: 8
+    chipset: WS2812
+    channel_colors: GRB
+    id: led_ring
+    effects:
+      - addressable_rainbow:
+          name: "Rainbow"
+          speed: 10
+          width: 8
