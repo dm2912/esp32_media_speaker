@@ -6,6 +6,12 @@ Home assistant connected media speaker using a chinese replica amazon echo devic
 
 No voice, purely a speaker with led's and utilising the existing button board for controls.
 
+Features: 
+
++ Works as media player entity in home assistant
++ Dim red LED on idle, green led on volume up, blue on volume down, and rainbow when playing from Music Assistant
++ Original buttons on top of speaker repurposed and available (as default mode button is led on and off)
+
 NOTE: The speaker is kinda sucky so don't expect it to be any good for music. I built it as a bedside speaker to read audiobooks and play sleep sounds. 
 
 <img width="2800" height="2981" alt="IMG_20261122_133715" src="https://github.com/user-attachments/assets/3bcaf3de-d58a-4eec-a18c-b326d41fd8be" />
