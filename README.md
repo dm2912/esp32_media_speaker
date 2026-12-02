@@ -63,3 +63,9 @@ YAML
 
 Flash through ESP Home as usual. Note you will need to change any media player entities. mine is set for "red speaker" using "music assistant"
 
+Entities
+---------
+
+The mode button is auto assigned to LED off and on in the Yaml. the volume LED's are defined in the yaml, but i used helper objects to map the physical buttons to volume up and down
+
+<img width="976" height="616" alt="Screenshot_20261202_145841" src="https://github.com/user-attachments/assets/74f56608-55fc-4b89-8129-b8010b0d29ce" />
