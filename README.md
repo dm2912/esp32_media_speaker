@@ -46,7 +46,7 @@ Teardown:
 
 <img width="1000" height="1300" alt="IMG_20261122_144521" src="https://github.com/user-attachments/assets/9918a27e-3af3-4f28-9494-af0e6d5efa95" />
 
-+ Led ring to the bottom, and job finished
++ Led ring to the bottom, and job finished. Note that I did dremel some of the internal plastics off, notable at the non-usb end of the esp32, i cut down that plastic support to then rest the esp32 on
 
 <img width="3000" height="4000" alt="IMG_20261202_121606" src="https://github.com/user-attachments/assets/49438407-5341-46f3-ad64-803e8e257792" />
 
