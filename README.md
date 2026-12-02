@@ -24,7 +24,7 @@ ESP32 S3 N16R8 https://www.aliexpress.com/item/1005006418608267.html
 
 MAX98357 Amplifier https://www.aliexpress.com/item/1005009601886478.html
 
-Sperical design Speaker https://www.aliexpress.com/item/1005013234860983.html
+Sperical design Speaker https://www.aliexpress.com/item/1005013234860983.html or https://www.aliexpress.com/item/1005012727198344.html
 
 WS2812B 8 LED Ring https://www.aliexpress.com/item/1005012186278832.html
 
